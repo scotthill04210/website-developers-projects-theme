@@ -359,6 +359,22 @@ body.lidev-nav-open .lidev-nav-drawer .lidev-nav-menu > li:nth-child(8) { animat
 	display: flex;
 }
 
+.lidev-nav-directory > a,
+.lidev-nav-drawer .lidev-nav-directory > a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.lidev-nav-drawer .lidev-nav-directory > a {
+	display: flex;
+}
+
+.lidev-nav-directory__icon {
+	flex: 0 0 auto;
+	display: block;
+}
+
 .lidev-footer__archive {
 	margin: -0.35rem 0 0;
 	font-size: 0.65rem;

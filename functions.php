@@ -97,7 +97,7 @@ function lidev_has_primary_nav(): bool {
 		return $has;
 	}
 
-	if ( is_user_logged_in() && ( current_user_can( 'lidev_view_all_projects' ) || ( function_exists( 'lidev_user_is_client_only' ) && lidev_user_is_client_only() ) ) ) {
+	if ( is_user_logged_in() && ( current_user_can( 'lidev_view_all_projects' ) || current_user_can( 'lidir_manage' ) || ( function_exists( 'lidev_user_is_client_only' ) && lidev_user_is_client_only() ) ) ) {
 		$has = true;
 		return true;
 	}
@@ -135,16 +135,18 @@ function lidev_fallback_menu( array $args ): void {
 	);
 
 	$dashboard = lidev_dashboard_menu_markup();
+	$directory = lidev_client_directory_menu_markup();
 	$docs      = lidev_docs_menu_markup();
 
-	if ( ! $pages && '' === $dashboard && '' === $docs ) {
+	if ( ! $pages && '' === $dashboard && '' === $directory && '' === $docs ) {
 		return;
 	}
 
 	printf(
-		'<ul class="%1$s">%2$s%3$s%4$s</ul>',
+		'<ul class="%1$s">%2$s%3$s%4$s%5$s</ul>',
 		esc_attr( (string) $args['menu_class'] ),
 		$dashboard, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- lidev_dashboard_menu_markup() escapes its output.
+		$directory, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- lidev_client_directory_menu_markup() escapes its output.
 		$docs, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- lidev_docs_menu_markup() escapes its output.
 		$pages // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_list_pages() escapes item markup.
 	);
@@ -193,19 +195,54 @@ function lidev_prepend_dashboard_menu_item( string $items, $args ): string {
 		return $items;
 	}
 
-	return lidev_dashboard_menu_markup() . lidev_docs_menu_markup() . $items;
+	return lidev_dashboard_menu_markup() . lidev_client_directory_menu_markup() . lidev_docs_menu_markup() . $items;
+}
+
+/**
+ * Client Database link for administrators and Local Image Team.
+ *
+ * @since 1.2.0
+ * @return string
+ */
+function lidev_client_directory_menu_markup(): string {
+	if ( ! is_user_logged_in() || ! current_user_can( 'lidir_manage' ) ) {
+		return '';
+	}
+
+	$page_id = (int) get_option( 'lidir_page_id' );
+	$url     = $page_id > 0 ? get_permalink( $page_id ) : home_url( '/client-directory/' );
+
+	if ( ! is_string( $url ) || '' === $url ) {
+		$url = home_url( '/client-directory/' );
+	}
+
+	$classes = 'menu-item lidev-nav-directory';
+
+	if ( $page_id > 0 && is_page( $page_id ) ) {
+		$classes .= ' current-menu-item';
+	}
+
+	$icon = '<svg class="lidev-nav-directory__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.66 3.13 3 7 3s7-1.34 7-3V6"/><path d="M5 12v6c0 1.66 3.13 3 7 3s7-1.34 7-3v-6"/></svg>';
+
+	return sprintf(
+		'<li class="%1$s"><a href="%2$s">%3$s<span>%4$s</span></a></li>',
+		esc_attr( $classes ),
+		esc_url( $url ),
+		$icon,
+		esc_html__( 'Client Database', 'li-dev-theme' )
+	);
 }
 
 /**
  * Documentation link, with a document icon.
  *
- * Clients and everyone else use the same address. The page chooses the guide.
+ * Signed-in clients and staff use the same address. The page chooses the guide.
  *
  * @since 1.7.0
  * @return string
  */
 function lidev_docs_menu_markup(): string {
-	if ( ! function_exists( 'lidev_has_primary_nav' ) || ! lidev_has_primary_nav() ) {
+	if ( ! is_user_logged_in() || ! function_exists( 'lidev_has_primary_nav' ) || ! lidev_has_primary_nav() ) {
 		return '';
 	}
 

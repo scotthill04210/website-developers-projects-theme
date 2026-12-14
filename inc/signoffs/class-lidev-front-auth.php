@@ -132,7 +132,7 @@ final class Lidev_Front_Auth {
 	 * @return bool
 	 */
 	private static function uses_password( WP_User $user ): bool {
-		if ( lidev_user_is_only_client( $user ) || lidev_user_is_client_only( $user ) ) {
+		if ( lidev_user_is_only_client( $user ) || lidev_user_is_client_only( (int) $user->ID ) ) {
 			return false;
 		}
 
